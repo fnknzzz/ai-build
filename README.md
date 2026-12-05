@@ -27,6 +27,14 @@ npm run dev
 
 访问终端输出的本地地址，默认是 `http://localhost:5173`。
 
+## 在线访问与自动发布
+
+GitHub Pages 地址：<https://fnknzzz.github.io/ai-build/>
+
+推送到 `main` 后，[Deploy to GitHub Pages](https://github.com/fnknzzz/ai-build/actions/workflows/deploy-pages.yml) workflow 会自动执行 `npm ci`、类型检查、Vite 构建和 Pages 部署，也支持在 Actions 页面手动触发。线上构建会根据 `GITHUB_REPOSITORY` 自动把 Vite `base` 设置为 `/ai-build/`，本地开发仍使用 `/`。
+
+仓库首次启用 Pages 时，需要在 GitHub 的 `Settings → Pages → Build and deployment` 中确认 Source 为 `GitHub Actions`。Secret Key 不参与构建，也不会进入 Pages 静态文件；访问者需要在自己的浏览器标签页中连接模型。
+
 ## 可用命令
 
 - `npm run dev`：启动开发服务器
