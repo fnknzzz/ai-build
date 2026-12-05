@@ -196,7 +196,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .connect-notice { width: calc(100% - 8px); display: flex; align-items: center; justify-content: space-between; margin: 0 4px 8px; padding: 8px 10px; color: #6659c8; font-size: 11px; background: #f0eeff; border: 1px solid #dfdcff; border-radius: 8px; }
 .connect-notice span { display: flex; align-items: center; gap: 7px; }
 .connect-notice svg { width: 13px; height: 13px; }
-.mock-notice { color: #51612a; background: #f3f8e8; border-color: #dce9bd; }
 .composer { padding: 12px 12px 10px; background: #fff; border: 1px solid #d5d5d0; border-radius: 13px; box-shadow: 0 5px 18px rgba(26,26,22,.07), inset 0 1px rgba(255,255,255,.9); transition: border .2s, box-shadow .2s; }
 .composer:focus-within { border-color: #aaa5e8; box-shadow: 0 6px 24px rgba(50,43,110,.09), 0 0 0 3px rgba(91,74,244,.07); }
 .composer textarea { width: 100%; min-height: 58px; max-height: 170px; display: block; resize: none; color: #292927; font-size: 13px; line-height: 1.55; background: transparent; border: 0; outline: 0; }
@@ -318,7 +317,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .provider-logo img { display: block; object-fit: contain; }
 .provider-logo-openrouter { background: #f1f1ed; }
 .provider-logo-openrouter img { width: 31px; height: 24px; }
-.provider-logo-mock { color: #18200a; background: #cbff62; }
 .provider-logo-openai { background: #111; }
 .provider-logo-deepseek { background: #3977f6; }
 .provider-logo-custom { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 10px; background: #6757df; }
@@ -326,7 +324,6 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .provider-option-copy strong, .provider-option-copy span { display: block; }
 .provider-option-copy strong { margin-bottom: 3px; font-size: 11px; }
 .provider-option-copy span { overflow: hidden; color: #8a8a85; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
-.provider-option em { flex: 0 0 auto; padding: 4px 6px; color: #556424; font-size: 7px; font-style: normal; font-weight: 750; background: #eff8d9; border-radius: 99px; }
 .provider-config { margin-top: 12px; padding: 14px; background: #fff; border: 1px solid #dfdfda; border-radius: 12px; }
 .provider-config-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .provider-config-heading strong, .provider-config-heading span { display: block; }

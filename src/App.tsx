@@ -66,6 +66,7 @@ interface LocalWorkspace {
 function createSession(name = '未命名项目', project: StoredProject = {}): LocalSession {
   const now = Date.now()
   const html = project.html || STARTER_HTML
+  const legacyModel = localStorage.getItem(LEGACY_MODEL_STORAGE_KEY)
   return {
     id: crypto.randomUUID(),
     name,
@@ -73,7 +74,7 @@ function createSession(name = '未命名项目', project: StoredProject = {}): L
     html,
     messages: Array.isArray(project.messages) ? project.messages : [],
     prompt: '',
-    selectedModel: localStorage.getItem(LEGACY_MODEL_STORAGE_KEY) || getStoredConnection().model,
+    selectedModel: legacyModel && !legacyModel.startsWith('mock/') ? legacyModel : getStoredConnection().model,
     activeTab: 'preview',
     previewMode: 'desktop',
     responsiveSize: { width: 900, height: 640 },
@@ -99,7 +100,7 @@ function readWorkspace(): LocalWorkspace {
           html,
           messages: Array.isArray(session.messages) ? session.messages : [],
           prompt: typeof session.prompt === 'string' ? session.prompt : '',
-          selectedModel: typeof session.selectedModel === 'string' && session.selectedModel
+          selectedModel: typeof session.selectedModel === 'string' && session.selectedModel && !session.selectedModel.startsWith('mock/')
             ? session.selectedModel
             : fallback.selectedModel,
           activeTab: session.activeTab === 'code' ? 'code' as const : 'preview' as const,
@@ -164,11 +165,11 @@ function App() {
   const [messages, setMessages] = useState<ChatMessage[]>(initialSession.messages)
   const [prompt, setPrompt] = useState(initialSession.prompt)
   const [connection, setConnection] = useState<ProviderConnection>(getStoredConnection)
-  const [draftProvider, setDraftProvider] = useState<ProviderId>('mock')
+  const [draftProvider, setDraftProvider] = useState<ProviderId>(connection.id)
   const [manualKey, setManualKey] = useState('')
   const [customBaseUrl, setCustomBaseUrl] = useState('')
   const [customModel, setCustomModel] = useState('')
-  const [models, setModels] = useState<OpenRouterModel[]>(PROVIDER_PRESETS.mock.models)
+  const [models, setModels] = useState<OpenRouterModel[]>(PROVIDER_PRESETS[connection.id].models)
   const [selectedModel, setSelectedModel] = useState(initialSession.selectedModel)
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(initialSession.activeTab)
   const [previewMode, setPreviewMode] = useState<PreviewMode>(initialSession.previewMode)
@@ -188,7 +189,7 @@ function App() {
   const activeSessionIdRef = useRef(activeSessionId)
   const generationIdRef = useRef<string | null>(null)
 
-  const connected = connection.id === 'mock' || Boolean(connection.apiKey)
+  const connected = Boolean(connection.apiKey)
   const activeModel = models.find((model) => model.id === selectedModel)
   const activeProvider = PROVIDER_PRESETS[connection.id]
   const activeSession = sessions.find((session) => session.id === activeSessionId) || sessions[0]!
@@ -249,6 +250,12 @@ function App() {
     let active = true
     const fallback = PROVIDER_PRESETS[connection.id].models
     setModels(fallback)
+    if (!connection.apiKey) {
+      if (!fallback.some((model) => model.id === selectedModel)) setSelectedModel(connection.model)
+      return () => {
+        active = false
+      }
+    }
     fetchProviderModels(connection)
       .then((result) => {
         if (!active || result.length === 0) return
@@ -358,9 +365,7 @@ function App() {
           message.id === assistantId
             ? {
                 ...message,
-                content: connection.id === 'mock'
-                  ? 'Mock 应用已生成。开发调试阶段，无论输入什么都会返回同一个示例应用。'
-                  : '页面已更新。你可以直接预览，也可以继续描述想调整的内容。',
+                content: '页面已更新。你可以直接预览，也可以继续描述想调整的内容。',
                 status: 'done',
               }
             : message,
@@ -395,15 +400,13 @@ function App() {
   async function handleProviderConnect() {
     const key = manualKey.trim()
     const preset = PROVIDER_PRESETS[draftProvider]
-    const nextConnection: ProviderConnection = draftProvider === 'mock'
-      ? DEFAULT_CONNECTION
-      : {
-          id: draftProvider,
-          name: preset.name,
-          baseUrl: draftProvider === 'custom' ? customBaseUrl.trim() : preset.baseUrl,
-          apiKey: key,
-          model: draftProvider === 'custom' ? customModel.trim() : preset.defaultModel,
-        }
+    const nextConnection: ProviderConnection = {
+      id: draftProvider,
+      name: preset.name,
+      baseUrl: draftProvider === 'custom' ? customBaseUrl.trim() : preset.baseUrl,
+      apiKey: key,
+      model: draftProvider === 'custom' ? customModel.trim() : preset.defaultModel,
+    }
     setIsAuthenticating(true)
     setConnectionError('')
     try {
@@ -424,13 +427,12 @@ function App() {
 
   function handleDisconnect() {
     clearConnection()
-    storeConnection(DEFAULT_CONNECTION)
     setConnection(DEFAULT_CONNECTION)
-    setDraftProvider('mock')
-    setModels(PROVIDER_PRESETS.mock.models)
-    setSelectedModel(PROVIDER_PRESETS.mock.defaultModel)
+    setDraftProvider(DEFAULT_CONNECTION.id)
+    setModels(PROVIDER_PRESETS[DEFAULT_CONNECTION.id].models)
+    setSelectedModel(DEFAULT_CONNECTION.model)
     setConnectionOpen(false)
-    setToast('已切回 Mock 调试模式')
+    setToast('已断开模型连接')
   }
 
   function chooseDraftProvider(providerId: ProviderId) {
@@ -720,12 +722,6 @@ function App() {
           </div>
 
           <div className="composer-wrap">
-            {connection.id === 'mock' && (
-              <button className="connect-notice mock-notice" onClick={() => setConnectionOpen(true)}>
-                <span><Icon name="sparkles" />Mock 调试模式：所有输入返回同一个示例应用</span>
-                <Icon name="chevron" />
-              </button>
-            )}
             {!connected && (
               <button className="connect-notice" onClick={() => setConnectionOpen(true)}>
                 <span><Icon name="key" />连接模型后开始生成</span>
@@ -869,7 +865,6 @@ function App() {
                       : provider.id === 'custom' ? '&lt;/&gt;' : provider.name.slice(0, 1)}
                   </span>
                   <span className="provider-option-copy"><strong>{provider.name}</strong><span>{provider.description}</span></span>
-                  {provider.id === 'mock' && <em>开发默认</em>}
                 </button>
               ))}
             </div>
@@ -877,7 +872,7 @@ function App() {
             <div className="provider-config">
               <div className="provider-config-heading">
                 <div><strong>{PROVIDER_PRESETS[draftProvider].name}</strong><span>{PROVIDER_PRESETS[draftProvider].description}</span></div>
-                {connection.id === draftProvider && <span className="active-provider-badge"><i />当前使用</span>}
+                {connected && connection.id === draftProvider && <span className="active-provider-badge"><i />当前使用</span>}
               </div>
 
               {draftProvider === 'custom' && (
@@ -910,27 +905,25 @@ function App() {
                 </>
               )}
 
-              {draftProvider !== 'mock' && (
-                <label className="config-field">
-                  <span>Secret Key</span>
-                  <div className="key-input-row">
-                    <Icon name="key" />
-                    <input
-                      type="password"
-                      value={manualKey}
-                      onChange={(event) => setManualKey(event.target.value)}
-                      onKeyDown={(event) => { if (event.key === 'Enter') void handleProviderConnect() }}
-                      placeholder={draftProvider === 'openrouter' ? 'sk-or-v1-…' : '只在当前标签页保存'}
-                      autoComplete="off"
-                    />
-                  </div>
-                </label>
-              )}
+              <label className="config-field">
+                <span>Secret Key</span>
+                <div className="key-input-row">
+                  <Icon name="key" />
+                  <input
+                    type="password"
+                    value={manualKey}
+                    onChange={(event) => setManualKey(event.target.value)}
+                    onKeyDown={(event) => { if (event.key === 'Enter') void handleProviderConnect() }}
+                    placeholder={draftProvider === 'openrouter' ? 'sk-or-v1-…' : '只在当前标签页保存'}
+                    autoComplete="off"
+                  />
+                </div>
+              </label>
 
               <div className="provider-config-actions">
-                {connection.id !== 'mock' && connection.id === draftProvider && <button className="disconnect-button" onClick={handleDisconnect}>断开并切回 Mock</button>}
+                {connected && connection.id === draftProvider && <button className="disconnect-button" onClick={handleDisconnect}>断开连接</button>}
                 <button className="connect-button" disabled={isAuthenticating} onClick={() => void handleProviderConnect()}>
-                  {isAuthenticating ? '正在验证…' : draftProvider === 'mock' ? '使用 Mock 调试' : `连接 ${PROVIDER_PRESETS[draftProvider].name}`}
+                  {isAuthenticating ? '正在验证…' : `连接 ${PROVIDER_PRESETS[draftProvider].name}`}
                 </button>
               </div>
             </div>

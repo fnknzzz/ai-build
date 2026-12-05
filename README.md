@@ -1,10 +1,9 @@
 # LocalForge
 
-一个运行在本地浏览器中的 AI 网页构建器。可以先用内置 Mock Provider 调试完整生成链路，再连接 OpenRouter、OpenAI、DeepSeek 或自定义 OpenAI-compatible API，通过自然语言生成或持续修改单文件网页。
+一个运行在本地浏览器中的 AI 网页构建器。连接 OpenRouter、OpenAI、DeepSeek 或自定义 OpenAI-compatible API 后，可以通过自然语言生成或持续修改单文件网页。
 
 ## 功能
 
-- 开发态 Mock Provider：无论输入什么，都流式返回同一个示例应用
 - OpenRouter OAuth PKCE 登录与 API Key 连接
 - OpenAI、DeepSeek 预设连接
 - 自定义 Base URL、Secret Key 和模型名
@@ -43,17 +42,13 @@ npm run dev
 - 生成模型会收到当前需求和当前页面 HTML，用于完成创建或迭代。
 - 生成页面通过带沙箱限制的 `iframe srcDoc` 运行，但下载并独立打开前仍应审查模型生成代码。
 
-## Mock 调试模式
-
-应用默认启用 `Mock 调试`。提交任意文本都会经过与真实模型一致的消息、流式进度、HTML 提取和 iframe 预览链路，但最终固定返回同一份 Pulse 专注工作台，不发起外部模型请求，也不消耗额度。
-
 ## 代码查看
 
 “代码”视图使用 Prettier 在展示层自动格式化完整 HTML，并由 highlight.js 提供 HTML 以及内嵌 `<style>` CSS、`<script>` JavaScript 的分语言语法高亮和行号。格式化任务会在后台提前执行，并使用有界内存缓存复用相同 HTML 的结果；首次尚未完成时只显示稳定等待态，完成后再一次性展示代码，避免原始代码切换为格式化代码时闪烁。当前为只读模式，不会因为格式化或查看代码而改写预览、项目存储和下载内容。
 
 预览面板与代码面板始终保持挂载，切换时只改变显示状态，不重新创建 iframe 或代码查看器。因此预览页面运行状态、代码滚动位置和格式化结果可以在切换后继续保留。
 
-自由尺寸拖拽使用 Pointer Capture，并在拖拽完成、取消、捕获丢失或窗口失焦时统一恢复 iframe 点击能力。Mock 应用左侧导航支持选中态切换，“开始专注”和任务勾选保持可交互。
+自由尺寸拖拽使用 Pointer Capture，并在拖拽完成、取消、捕获丢失或窗口失焦时统一恢复 iframe 点击能力。
 
 ## 本地会话
 

@@ -1,6 +1,6 @@
 import type { OpenRouterModel } from '../types'
 
-export type ProviderId = 'mock' | 'openrouter' | 'openai' | 'deepseek' | 'custom'
+export type ProviderId = 'openrouter' | 'openai' | 'deepseek' | 'custom'
 
 export interface ProviderConnection {
   id: ProviderId
@@ -22,14 +22,6 @@ export interface ProviderPreset {
 const CONNECTION_STORAGE_KEY = 'localforge.provider.connection.v1'
 
 export const PROVIDER_PRESETS: Record<ProviderId, ProviderPreset> = {
-  mock: {
-    id: 'mock',
-    name: 'Mock 调试',
-    description: '固定返回同一个示例应用，不消耗模型额度',
-    baseUrl: 'mock://localforge',
-    defaultModel: 'mock/localforge-demo',
-    models: [{ id: 'mock/localforge-demo', name: 'LocalForge Demo App' }],
-  },
   openrouter: {
     id: 'openrouter',
     name: 'OpenRouter',
@@ -77,11 +69,11 @@ export const PROVIDER_PRESETS: Record<ProviderId, ProviderPreset> = {
 }
 
 export const DEFAULT_CONNECTION: ProviderConnection = {
-  id: 'mock',
-  name: PROVIDER_PRESETS.mock.name,
-  baseUrl: PROVIDER_PRESETS.mock.baseUrl,
+  id: 'deepseek',
+  name: PROVIDER_PRESETS.deepseek.name,
+  baseUrl: PROVIDER_PRESETS.deepseek.baseUrl,
   apiKey: '',
-  model: PROVIDER_PRESETS.mock.defaultModel,
+  model: PROVIDER_PRESETS.deepseek.defaultModel,
 }
 
 export function getStoredConnection(): ProviderConnection {
@@ -142,7 +134,6 @@ interface ModelListResponse {
 }
 
 export async function fetchProviderModels(connection: ProviderConnection) {
-  if (connection.id === 'mock') return PROVIDER_PRESETS.mock.models
   const baseUrl = normalizeBaseUrl(connection.baseUrl)
   assertSafeBaseUrl(baseUrl)
   let response: Response
@@ -162,7 +153,6 @@ export async function fetchProviderModels(connection: ProviderConnection) {
 }
 
 export async function validateProviderConnection(connection: ProviderConnection) {
-  if (connection.id === 'mock') return PROVIDER_PRESETS.mock.models
   if (!connection.apiKey.trim()) throw new Error('请输入 Secret Key。')
   if (!connection.model.trim()) throw new Error('请输入或选择模型名。')
   const baseUrl = normalizeBaseUrl(connection.baseUrl)
@@ -188,84 +178,6 @@ Hard requirements:
 - Never include secrets, API keys, or parent-window access.
 - Preserve useful parts of the current page when the user asks for an iteration.`
 
-export const MOCK_GENERATED_HTML = `<!doctype html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pulse — 专注工作台</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23cbff62'/%3E%3Cpath d='M18 34h18L28 46l4 2 16-20H30l8-10-4-2z' fill='%23111210'/%3E%3C/svg%3E" />
-  <style>
-    * { box-sizing: border-box; }
-    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
-    body { margin: 0; min-height: 100vh; color: #f7f7f3; background: #0d0e0e; }
-    button { font: inherit; }
-    .shell { min-height: 100vh; display: grid; grid-template-columns: 220px 1fr; }
-    aside { padding: 28px 18px; border-right: 1px solid #292a28; background: #121312; }
-    .logo { display: flex; align-items: center; gap: 10px; padding: 0 10px 28px; font-weight: 750; }
-    .logo i { width: 30px; height: 30px; display: grid; place-items: center; font-style: normal; color: #111; background: #cbff62; border-radius: 9px; }
-    nav { display: grid; gap: 6px; }
-    nav button { display: flex; align-items: center; gap: 10px; padding: 10px 12px; color: #898d86; text-align: left; background: transparent; border: 0; border-radius: 9px; cursor: pointer; }
-    nav button.active, nav button:hover { color: #fff; background: #232522; }
-    main { padding: 38px clamp(24px, 5vw, 68px); overflow: hidden; }
-    header { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
-    .eyebrow { color: #858a81; font-size: 12px; text-transform: uppercase; letter-spacing: .12em; }
-    h1 { margin: 7px 0 0; font-size: clamp(30px, 4vw, 48px); letter-spacing: -.05em; }
-    .new { padding: 11px 16px; color: #10110f; font-weight: 700; background: #cbff62; border: 0; border-radius: 10px; cursor: pointer; }
-    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin: 34px 0 18px; }
-    .card { padding: 20px; background: #171817; border: 1px solid #2a2c29; border-radius: 16px; }
-    .label { color: #858a81; font-size: 12px; }
-    .value { margin-top: 12px; font-size: 32px; font-weight: 720; letter-spacing: -.04em; }
-    .value small { color: #a3a79f; font-size: 13px; font-weight: 500; }
-    .grid { display: grid; grid-template-columns: 1.45fr .8fr; gap: 18px; }
-    .section-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-    .section-title h2 { margin: 0; font-size: 17px; }
-    .section-title span { color: #81857e; font-size: 12px; }
-    .task { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid #292b28; }
-    .check { width: 20px; height: 20px; border: 1px solid #555a51; border-radius: 6px; background: transparent; cursor: pointer; }
-    .check.done { color: #10110f; background: #cbff62; border-color: #cbff62; }
-    .task b, .task span { display: block; }
-    .task b { margin-bottom: 4px; font-size: 14px; }
-    .task span { color: #7f847b; font-size: 11px; }
-    .tag { padding: 5px 8px; color: #b9ef54; font-size: 10px; background: #252d19; border-radius: 99px; }
-    .focus { min-height: 310px; display: grid; place-items: center; text-align: center; background: radial-gradient(circle at 50% 30%, #263318, #171817 55%); }
-    .ring { width: 142px; height: 142px; display: grid; place-items: center; border: 8px solid #343b2a; border-top-color: #cbff62; border-radius: 50%; transform: rotate(25deg); }
-    .ring strong { font-size: 30px; transform: rotate(-25deg); }
-    .focus p { margin: 18px 0 0; color: #91968c; font-size: 12px; }
-    .focus button { margin-top: 15px; padding: 9px 15px; color: #eee; background: #2b2d29; border: 1px solid #41443e; border-radius: 9px; cursor: pointer; }
-    @media (max-width: 780px) { .shell { grid-template-columns: 1fr; } aside { display: none; } main { padding: 24px 18px; } .stats, .grid { grid-template-columns: 1fr; } }
-  </style>
-</head>
-<body>
-  <div class="shell">
-    <aside><div class="logo"><i>↗</i> Pulse</div><nav><button class="active" onclick="selectNav(this)">◫ 今日概览</button><button onclick="selectNav(this)">✓ 我的任务</button><button onclick="selectNav(this)">◎ 专注记录</button><button onclick="selectNav(this)">⌁ 团队项目</button></nav></aside>
-    <main>
-      <header><div><div class="eyebrow">Monday · 12 August</div><h1>早上好，继续保持专注。</h1></div><button class="new" onclick="addTask()">＋ 新建任务</button></header>
-      <section class="stats"><div class="card"><div class="label">今日任务</div><div class="value" id="taskCount">8 <small>项</small></div></div><div class="card"><div class="label">专注时长</div><div class="value">3.4 <small>小时</small></div></div><div class="card"><div class="label">本周完成率</div><div class="value">84<small>%</small></div></div></section>
-      <div class="grid"><section class="card"><div class="section-title"><h2>接下来要做</h2><span>查看全部 →</span></div><div id="tasks"><div class="task"><button class="check" onclick="toggle(this)"></button><div><b>完成产品原型评审</b><span>LocalForge · 今天 11:30</span></div><em class="tag">高优先级</em></div><div class="task"><button class="check done" onclick="toggle(this)">✓</button><div><b>整理模型服务接口</b><span>API 接入 · 今天 14:00</span></div><em class="tag">已完成</em></div><div class="task"><button class="check" onclick="toggle(this)"></button><div><b>补充预览安全测试</b><span>工程质量 · 明天</span></div><em class="tag">计划中</em></div></div></section><section class="card focus"><div><div class="ring"><strong id="timer">25:00</strong></div><p>准备好开始一段不被打扰的工作了吗？</p><button onclick="startTimer(this)">开始专注</button></div></section></div>
-    </main>
-  </div>
-  <script>
-    function selectNav(button) { document.querySelectorAll('nav button').forEach(item => item.classList.remove('active')); button.classList.add('active'); }
-    function toggle(button) { button.classList.toggle('done'); button.textContent = button.classList.contains('done') ? '✓' : ''; }
-    function addTask() { const list = document.querySelector('#tasks'); const row = document.createElement('div'); row.className = 'task'; row.innerHTML = '<button class="check" onclick="toggle(this)"></button><div><b>新的创意任务</b><span>刚刚创建 · 今天</span></div><em class="tag">新任务</em>'; list.prepend(row); document.querySelector('#taskCount').innerHTML = (list.children.length + 5) + ' <small>项</small>'; }
-    let running = false; function startTimer(button) { running = !running; button.textContent = running ? '暂停专注' : '继续专注'; }
-  </script>
-</body>
-</html>`
-
-async function streamMockResult(signal: AbortSignal | undefined, onToken: (token: string) => void) {
-  let result = ''
-  for (let index = 0; index < MOCK_GENERATED_HTML.length; index += 220) {
-    if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
-    const token = MOCK_GENERATED_HTML.slice(index, index + 220)
-    result += token
-    onToken(token)
-    await new Promise((resolve) => window.setTimeout(resolve, 14))
-  }
-  return result
-}
-
 export async function streamProviderGeneration(options: {
   connection: ProviderConnection
   model: string
@@ -275,8 +187,6 @@ export async function streamProviderGeneration(options: {
   onToken: (token: string) => void
 }) {
   const { connection, model, instruction, currentHtml, signal, onToken } = options
-  if (connection.id === 'mock') return streamMockResult(signal, onToken)
-
   const baseUrl = normalizeBaseUrl(connection.baseUrl)
   assertSafeBaseUrl(baseUrl)
   let response: Response
